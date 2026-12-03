@@ -1,0 +1,50 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-create-processed-events
+      author: Arman Nurgaliev
+
+      changes:
+        - createTable:
+            tableName: processed_events
+            remarks: Реестр обработанных Kafka-событий
+            columns:
+              - column:
+                  name: event_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: consumer_name
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: event_type
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: processed_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            tableName: processed_events
+            columnNames: event_id, consumer_name
+            constraintName: pk_processed_events
+
+        - createIndex:
+            tableName: processed_events
+            indexName: idx_processed_events_processed_at
+            columns:
+              - column:
+                  name: processed_at
+
+      rollback:
+        - dropTable:
+            tableName: processed_events

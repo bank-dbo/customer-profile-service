@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-create-idempotency-records
+      author: Arman Nurgaliev
+
+      changes:
+        - createTable:
+            tableName: idempotency_records
+            remarks: Реестр идемпотентности входящих API-запросов
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_idempotency_records
+                    nullable: false
+
+              - column:
+                  name: customer_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: idempotency_key
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: request_hash
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: operation
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: response_status
+                  type: INTEGER
+
+              - column:
+                  name: response_body
+                  type: JSONB
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: idempotency_records
+            columnNames: customer_id, operation, idempotency_key
+            constraintName: uk_idempotency_records_customer_operation_key
+
+        - sql:
+            sql: |
+              ALTER TABLE idempotency_records
+              ADD CONSTRAINT chk_idempotency_records_status
+              CHECK (status IN ('PROCESSING', 'COMPLETED', 'FAILED'));
+
+        - sql:
+            sql: |
+              CREATE INDEX idx_idempotency_records_expires_at
+              ON idempotency_records (expires_at);
+
+      rollback:
+        - dropTable:
+            tableName: idempotency_records

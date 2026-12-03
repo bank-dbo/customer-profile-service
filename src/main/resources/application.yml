@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: customer-profile-service
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9000
+          audiences:
+            - bank-api
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/customer_profile_db
+    username: customer_profile_user
+    password: ${CUSTOMER_PROFILE_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      username: profile
+      password: ${PROFILE_REDIS_PASSWORD}
+
+  kafka:
+    template:
+      observation-enabled: true
+    listener:
+      ack-mode: record
+      observation-enabled: true
+    bootstrap-servers: localhost:29092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "enable.idempotence": "true"
+        max.block.ms: 10000
+        spring.json.type.mapping: >-
+          profile-created:ru.arman.messaging.event.ProfileCreatedEvent,
+          profile-updated:ru.arman.messaging.event.ProfileUpdatedEvent,
+          profile-deleted:ru.arman.messaging.event.ProfileDeletedEvent
+      acks: all
+    consumer:
+      group-id: customer-profile-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        "[spring.json.value.default.type]": ru.arman.messaging.event.integration.CustomerMasterDataEvent
+        "[spring.json.use.type.headers]": false
+        "[spring.json.trusted.packages]": ru.arman
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  tracing:
+    baggage:
+      remote-fields:
+        - correlationId
+      correlation:
+        fields:
+          - correlationId
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
+server:
+  port: 8281
+logging:
+  level:
+    org.apache.kafka.clients.admin: WARN
+    org.apache.kafka.clients.NetworkClient: WARN
+    org.springframework.kafka: WARN
+#  pattern:
+#    level: "%5p [${spring.application.name:application},%X{traceId:-},%X{spanId:-}]"
+
+app:
+  security:
+    otp:
+      hmac-secret: ${PROFILE_OTP_HMAC_SECRET:default-test-hmac-secret-key-123456}

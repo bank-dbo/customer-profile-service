@@ -1,0 +1,29 @@
+
+databaseChangeLog:
+  - changeSet:
+      id: 005-add-address-constraints
+      author: Arman Nurgaliev
+
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE customer_addresses
+              ADD CONSTRAINT chk_customer_addresses_type
+              CHECK (address_type IN ('REGISTRATION', 'RESIDENTIAL', 'MAILING'));
+
+        - sql:
+            sql: |
+              CREATE UNIQUE INDEX uk_customer_addresses_primary
+              ON customer_addresses (profile_id, address_type)
+              WHERE is_primary = TRUE
+                AND deleted_at IS NULL;
+
+      rollback:
+        - sql:
+            sql: |
+              DROP INDEX IF EXISTS uk_customer_addresses_primary;
+
+        - sql:
+            sql: |
+              ALTER TABLE customer_addresses
+              DROP CONSTRAINT IF EXISTS chk_customer_addresses_type;

@@ -1,0 +1,140 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-create-outbox-events
+      author: Arman Nurgaliev
+
+      changes:
+        - createTable:
+            tableName: outbox_events
+            remarks: Очередь событий для Transactional Outbox Pattern
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_outbox_events
+                    nullable: false
+
+              - column:
+                  name: aggregate_type
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: aggregate_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: aggregate_version
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: event_type
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: topic
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: event_key
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: payload
+                  type: JSONB
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  defaultValue: NEW
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: attempts
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: next_attempt_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: locked_at
+                  type: TIMESTAMP WITH TIME ZONE
+
+              - column:
+                  name: lock_owner
+                  type: VARCHAR(100)
+
+              - column:
+                  name: last_error
+                  type: VARCHAR(1000)
+
+              - column:
+                  name: correlation_id
+                  type: VARCHAR(100)
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: published_at
+                  type: TIMESTAMP WITH TIME ZONE
+
+        - sql:
+            sql: |
+              ALTER TABLE outbox_events
+              ADD CONSTRAINT chk_outbox_events_status
+              CHECK (status IN ('NEW', 'PROCESSING', 'SENT', 'FAILED'));
+
+        - sql:
+            sql: |
+              ALTER TABLE outbox_events
+              ADD CONSTRAINT chk_outbox_events_attempts
+              CHECK (attempts >= 0);
+
+        - sql:
+            sql: |
+              CREATE INDEX idx_outbox_events_pending
+              ON outbox_events (next_attempt_at, created_at)
+              WHERE status = 'NEW';
+
+        - sql:
+            sql: |
+              CREATE INDEX idx_outbox_events_processing
+              ON outbox_events (locked_at)
+              WHERE status = 'PROCESSING';
+
+        - sql:
+            sql: |
+              CREATE INDEX idx_outbox_events_aggregate
+              ON outbox_events (aggregate_type, aggregate_id, aggregate_version);
+
+      rollback:
+        - dropTable:
+            tableName: outbox_events

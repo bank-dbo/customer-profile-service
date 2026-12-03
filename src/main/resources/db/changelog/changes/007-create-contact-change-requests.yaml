@@ -1,0 +1,140 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-contact-change-requests
+      author: Arman Nurgaliev
+
+      changes:
+        - createTable:
+            tableName: contact_change_requests
+            remarks: Заявки на изменение контактных данных клиента
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_contact_change_requests
+                    nullable: false
+
+              - column:
+                  name: contact_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: contact_type
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: new_contact_value
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  defaultValue: PENDING
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: verification_reference_id
+                  type: UUID
+
+              - column:
+                  name: customer_master_request_id
+                  type: VARCHAR(100)
+
+              - column:
+                  name: failure_code
+                  type: VARCHAR(100)
+
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: verified_at
+                  type: TIMESTAMP WITH TIME ZONE
+
+              - column:
+                  name: applied_at
+                  type: TIMESTAMP WITH TIME ZONE
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: contact_change_requests
+            baseColumnNames: contact_id
+            constraintName: fk_contact_change_requests_contact
+            referencedTableName: customer_contacts
+            referencedColumnNames: id
+            onDelete: RESTRICT
+
+        - createIndex:
+            tableName: contact_change_requests
+            indexName: idx_contact_change_requests_contact_id
+            columns:
+              - column:
+                  name: contact_id
+
+        - createIndex:
+            tableName: contact_change_requests
+            indexName: idx_contact_change_requests_status
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: expires_at
+
+
+        - sql:
+            sql: |
+              ALTER TABLE contact_change_requests
+              ADD CONSTRAINT chk_contact_change_requests_type
+              CHECK (contact_type IN ('PHONE', 'EMAIL'));
+
+        - sql:
+            sql: |
+              ALTER TABLE contact_change_requests
+              ADD CONSTRAINT chk_contact_change_requests_status
+              CHECK (status IN (
+                'PENDING',
+                'VERIFIED',
+                'PROCESSING',
+                'APPLIED',
+                'REJECTED',
+                'EXPIRED'
+              ));
+
+        - sql:
+            sql: |
+              CREATE UNIQUE INDEX uk_contact_change_requests_active
+              ON contact_change_requests (contact_id)
+              WHERE status IN ('PENDING', 'VERIFIED', 'PROCESSING');
+
+
+      rollback:
+        - sql:
+            sql: |
+              DROP INDEX IF EXISTS uk_contact_change_requests_active;
+        - dropTable:
+            tableName: contact_change_requests

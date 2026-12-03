@@ -1,0 +1,100 @@
+
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-customer-contacts
+      author: Arman Nurgaliev
+
+      changes:
+        - createTable:
+            tableName: customer_contacts
+            remarks: Контактные данные клиента
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_customer_contacts
+                    nullable: false
+
+              - column:
+                  name: profile_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: contact_type
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: contact_value
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: is_primary
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: is_verified
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: verified_at
+                  type: TIMESTAMP WITH TIME ZONE
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP WITH TIME ZONE
+
+        - addForeignKeyConstraint:
+            baseTableName: customer_contacts
+            baseColumnNames: profile_id
+            constraintName: fk_customer_contacts_profile
+            referencedTableName: customer_profiles
+            referencedColumnNames: id
+            onDelete: CASCADE
+
+        - createIndex:
+            tableName: customer_contacts
+            indexName: idx_customer_contacts_profile_id
+            columns:
+              - column:
+                  name: profile_id
+
+        - createIndex:
+            tableName: customer_contacts
+            indexName: idx_customer_contacts_type_value
+            columns:
+              - column:
+                  name: contact_type
+              - column:
+                  name: contact_value
+
+      rollback:
+        - dropTable:
+            tableName: customer_contacts

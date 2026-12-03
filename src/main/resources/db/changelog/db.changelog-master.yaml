@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-customer-profiles.yaml
+  - include:
+      file: db/changelog/changes/002-create-customer-contacts.yaml
+  - include:
+      file: db/changelog/changes/003-add-contact-constraints.yaml
+  - include:
+      file: db/changelog/changes/004-create-customer-addresses.yaml
+  - include:
+      file: db/changelog/changes/005-add-address-constraints.yaml
+  - include:
+      file: db/changelog/changes/006-create-customer-settings.yaml
+  - include:
+      file: db/changelog/changes/007-create-contact-change-requests.yaml
+  - include:
+      file: db/changelog/changes/008-create-profile-audit.yaml
+  - include:
+      file: db/changelog/changes/009-create-outbox-events.yaml
+  - include:
+      file: db/changelog/changes/010-create-processed-events.yaml
+  - include:
+      file: db/changelog/changes/011-create-idempotency-records.yaml
+  - include:
+      file: db/changelog/changes/012-update-profile-audit-index.yaml
+  - include:
+      file: db/changelog/changes/013-create-dlt-events.yaml
