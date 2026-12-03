@@ -93,4 +93,4 @@ logging:
 app:
   security:
     otp:
-      hmac-secret: ${PROFILE_OTP_HMAC_SECRET:default-test-hmac-secret-key-123456}
+      hmac-secret: ${PROFILE_OTP_HMAC_SECRET}

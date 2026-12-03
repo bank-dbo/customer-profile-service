@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
+import org.springframework.test.context.ActiveProfiles;
 import ru.arman.config.TestcontainersConfiguration;
 import ru.arman.dto.request.CreateCustomerProfileRequest;
 import ru.arman.dto.request.OutboxEventRequest;
@@ -60,6 +61,7 @@ import static org.awaitility.Awaitility.await;
         })
 @Import(TestcontainersConfiguration.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ActiveProfiles("test")
 class CustomerMasterDataKafkaIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;

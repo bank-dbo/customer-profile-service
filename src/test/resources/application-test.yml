@@ -1,0 +1,4 @@
+app:
+  security:
+    otp:
+      hmac-secret: default-test-hmac-secret-key-123456
