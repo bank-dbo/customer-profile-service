@@ -1,7 +1,6 @@
 package ru.arman.messaging.dto;
 
 import ru.arman.entity.DltEvent;
-import ru.arman.pagination.CursorPosition;
 
 import java.util.List;
 
