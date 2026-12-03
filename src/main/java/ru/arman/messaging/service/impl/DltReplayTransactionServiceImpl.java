@@ -26,7 +26,7 @@ public class DltReplayTransactionServiceImpl implements DltReplayTransactionServ
 
     @Override
     @Transactional
-    public DltReplayClaim claimForReplay(UUID eventId) {
+    public void claimForReplay(UUID eventId) {
         UUID replayId = UUID.randomUUID();
 
         int claimed = dltEventRepository.claimForReplay(
@@ -59,7 +59,7 @@ public class DltReplayTransactionServiceImpl implements DltReplayTransactionServ
 
         UUID outboxId = outboxEventService.save(request, replayId);
 
-        return new DltReplayClaim(dltEvent, outboxId);
+        new DltReplayClaim(dltEvent, outboxId);
     }
 
     @Override

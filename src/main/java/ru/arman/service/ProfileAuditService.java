@@ -6,7 +6,7 @@ import ru.arman.pagination.CursorPosition;
 import java.util.UUID;
 
 public interface ProfileAuditService {
-    public ProfileAuditPageResponse getAuditHistory(
+    ProfileAuditPageResponse getAuditHistory(
             UUID customerId,
             CursorPosition cursor
     );
