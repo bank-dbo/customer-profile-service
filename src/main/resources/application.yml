@@ -66,6 +66,8 @@ management:
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: true
   tracing:
     baggage:
       remote-fields:
