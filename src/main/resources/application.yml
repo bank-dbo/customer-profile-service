@@ -62,7 +62,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: never
@@ -82,8 +82,12 @@ management:
       export:
         enabled: false
 
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
 server:
   port: 8281
+  shutdown: graceful
 logging:
   level:
     org.apache.kafka.clients.admin: WARN
