@@ -54,11 +54,15 @@ public class SecurityConfig {
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
             String issuerUri,
 
+            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
+            String jwkSetUri,
+
             @Value("${spring.security.oauth2.resourceserver.jwt.audiences[0]}")
             String audience
     ) {
-        NimbusJwtDecoder decoder =
-                NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder
+                .withJwkSetUri(jwkSetUri)
+                .build();
 
         OAuth2TokenValidator<Jwt> audienceValidator = jwt -> {
             if (jwt.getAudience().contains(audience)) {
