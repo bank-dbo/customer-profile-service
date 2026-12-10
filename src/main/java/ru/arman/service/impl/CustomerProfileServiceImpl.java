@@ -13,6 +13,7 @@ import ru.arman.exception.CustomerProfileNotFoundException;
 import ru.arman.exception.ProfileAlreadyExistsException;
 import ru.arman.exception.ProfileNotFoundException;
 import ru.arman.mapper.CustomerProfileMapper;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.messaging.event.ProfileCreatedEvent;
 import ru.arman.messaging.event.ProfileUpdatedEvent;
 import ru.arman.messaging.event.integration.CustomerMasterDataEvent;
@@ -38,6 +39,7 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
     private final ProfileAuditRepository profileAuditRepository;
     private final CorrelationIdProvider correlationIdProvider;
     private final OutboxEventService outboxEventService;
+    private final CustomerProfileMetrics metrics;
 
     @Override
     @Transactional
@@ -78,6 +80,7 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
                 correlationIdProvider.getCurrentCorrelationId()
         ));
 
+        metrics.profileCreated();
         return customerProfileMapper.toResponse(savedProfile);
     }
 
@@ -89,6 +92,7 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
                         "Профиль клиента не найден: " + customerId
                 ));
 
+        metrics.profileRead();
         return customerProfileMapper.toResponse(profile);
     }
 
@@ -151,6 +155,7 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
                 correlationIdProvider.getCurrentCorrelationId()
         ));
 
+        metrics.profileUpdated();
         return customerProfileMapper.toResponse(profile);
     }
 
@@ -184,6 +189,7 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
         );
 
         profile.setMasterDataVersion(event.aggregateVersion());
+        metrics.masterDataUpdateApplied();
 
         if (changes.isEmpty()) {
             return;
