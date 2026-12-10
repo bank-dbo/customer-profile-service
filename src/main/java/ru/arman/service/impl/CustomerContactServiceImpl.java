@@ -11,6 +11,7 @@ import ru.arman.entity.CustomerProfile;
 import ru.arman.exception.CustomerContactNotFoundException;
 import ru.arman.exception.ProfileNotFoundException;
 import ru.arman.mapper.CustomerContactMapper;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.repository.CustomerContactRepository;
 import ru.arman.repository.CustomerProfileRepository;
 import ru.arman.service.CustomerContactService;
@@ -26,6 +27,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
     private final CustomerProfileRepository customerProfileRepository;
     private final CustomerContactRepository customerContactRepository;
     private final CustomerContactMapper customerContactMapper;
+    private final CustomerProfileMetrics metrics;
 
     @Override
     @Transactional
@@ -50,16 +52,19 @@ public class CustomerContactServiceImpl implements CustomerContactService {
 
         CustomerContact savedContact = customerContactRepository.save(contact);
 
+        metrics.contactCreated();
         return customerContactMapper.toResponse(savedContact);
     }
 
     @Override
     public List<CustomerContactResponse> getContacts(UUID customerId) {
-        return customerContactRepository
+        List<CustomerContactResponse> contacts = customerContactRepository
                 .findAllByProfile_CustomerIdAndDeletedAtIsNull(customerId)
                 .stream()
                 .map(customerContactMapper::toResponse)
                 .toList();
+        metrics.contactsRead();
+        return contacts;
     }
 
 
@@ -93,6 +98,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
 
         CustomerContact savedContact = customerContactRepository.save(contact);
 
+        metrics.contactUpdated();
         return customerContactMapper.toResponse(savedContact);
     }
 
@@ -108,5 +114,6 @@ public class CustomerContactServiceImpl implements CustomerContactService {
 
         contact.setDeletedAt(Instant.now());
         contact.setIsPrimary(false);
+        metrics.contactDeleted();
     }
 }
