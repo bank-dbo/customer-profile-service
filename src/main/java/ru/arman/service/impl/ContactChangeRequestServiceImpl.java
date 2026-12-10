@@ -15,6 +15,7 @@ import ru.arman.entity.OtpVerificationResult;
 import ru.arman.exception.ContactChangeNotFoundException;
 import ru.arman.exception.CustomerContactNotFoundException;
 import ru.arman.mapper.ContactChangeRequestMapper;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.repository.ContactChangeRequestRepository;
 import ru.arman.repository.CustomerContactRepository;
 import ru.arman.service.ContactChangeRequestService;
@@ -36,6 +37,7 @@ public class ContactChangeRequestServiceImpl
     private final ContactChangeRequestRepository contactChangeRequestRepository;
     private final ContactChangeRequestMapper contactChangeRequestMapper;
     private final ContactOtpService contactOtpService;
+    private final CustomerProfileMetrics metrics;
 
     @Override
     @Transactional
@@ -94,6 +96,7 @@ public class ContactChangeRequestServiceImpl
                 verificationReferenceId,
                 generatedOtp.codeHash()
         );
+        metrics.contactChangeRequested();
 
         log.info(
                 "DEV OTP generated: requestId={}, code={}",
@@ -160,6 +163,7 @@ public class ContactChangeRequestServiceImpl
 
         changeRequest.setStatus(ContactChangeStatus.APPLIED);
         changeRequest.setAppliedAt(now);
+        metrics.contactChangeApplied();
 
         return contactChangeRequestMapper.toResponse(changeRequest);
     }
