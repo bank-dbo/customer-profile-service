@@ -182,7 +182,7 @@ public class ContactChangeRequestServiceImpl
             return contactChangeRequestMapper.toResponse(changeRequest);
         }
 
-        GeneratedOtp generatedOtp = contactOtpService.resendOtp(
+        contactOtpService.resendOtp(
                 changeRequest.getVerificationReferenceId(),
                 changeRequest.getExpiresAt()
         );
