@@ -69,11 +69,41 @@ public class CustomerProfileMetrics {
         incrementAfterCommit("dbo.customer.profile.master_data.updated");
     }
 
+
+    public void otpGenerated() { incrementNow("dbo.customer.contact.otp.generated"); }
+    public void otpVerified() { incrementNow("dbo.customer.contact.otp.verified"); }
+    public void otpInvalid() { incrementNow("dbo.customer.contact.otp.invalid"); }
+    public void otpExpired() { incrementNow("dbo.customer.contact.otp.expired"); }
+    public void otpMaxAttempts() { incrementNow("dbo.customer.contact.otp.max_attempts"); }
+    public void otpResent() { incrementNow("dbo.customer.contact.otp.resent"); }
+    public void otpResendRejected() { incrementNow("dbo.customer.contact.otp.resend.rejected"); }
+
+    public void contactChangeRejected() {
+        incrementAfterCommit("dbo.customer.contact.change.rejected");
+    }
+
+    public void contactChangeExpired(int count) {
+        if (count > 0) {
+            incrementAfterCommit("dbo.customer.contact.change.expired", count);
+        }
+    }
+
+    private void incrementNow(String name) {
+        Counter.builder(name)
+                .description("OTP outcomes in Customer Profile Service")
+                .register(meterRegistry)
+                .increment();
+    }
+
     private void incrementAfterCommit(String name) {
+        incrementAfterCommit(name, 1.0);
+    }
+
+    private void incrementAfterCommit(String name, double amount) {
         Runnable increment = () -> Counter.builder(name)
                 .description("Committed business operations in Customer Profile Service")
                 .register(meterRegistry)
-                .increment();
+                .increment(amount);
 
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
