@@ -2,6 +2,7 @@ package ru.arman.metrics;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -12,6 +13,41 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class CustomerProfileMetrics {
 
     private final MeterRegistry meterRegistry;
+
+    @PostConstruct
+    void registerBusinessCounters() {
+        String[] counters = {
+                "dbo.customer.profile.created",
+                "dbo.customer.profile.read",
+                "dbo.customer.profile.updated",
+                "dbo.customer.contact.created",
+                "dbo.customer.contact.read",
+                "dbo.customer.contact.updated",
+                "dbo.customer.contact.deleted",
+                "dbo.customer.address.created",
+                "dbo.customer.address.read",
+                "dbo.customer.address.updated",
+                "dbo.customer.address.deleted",
+                "dbo.customer.contact.change.requested",
+                "dbo.customer.contact.change.applied",
+                "dbo.customer.profile.master_data.updated",
+                "dbo.customer.contact.otp.generated",
+                "dbo.customer.contact.otp.verified",
+                "dbo.customer.contact.otp.invalid",
+                "dbo.customer.contact.otp.expired",
+                "dbo.customer.contact.otp.max_attempts",
+                "dbo.customer.contact.otp.resent",
+                "dbo.customer.contact.otp.resend.rejected",
+                "dbo.customer.contact.change.rejected",
+                "dbo.customer.contact.change.expired"
+        };
+
+        for (String counter : counters) {
+            Counter.builder(counter)
+                    .description("Business operations in Customer Profile Service")
+                    .register(meterRegistry);
+        }
+    }
 
     public void profileCreated() {
         incrementAfterCommit("dbo.customer.profile.created");
