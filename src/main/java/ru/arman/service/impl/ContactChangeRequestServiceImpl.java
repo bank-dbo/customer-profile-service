@@ -98,12 +98,6 @@ public class ContactChangeRequestServiceImpl
         );
         metrics.contactChangeRequested();
 
-        log.info(
-                "DEV OTP generated: requestId={}, code={}",
-                changeRequest.getId(),
-                generatedOtp.code()
-        );
-
         return contactChangeRequestMapper.toResponse(savedRequest);
     }
 
@@ -128,10 +122,9 @@ public class ContactChangeRequestServiceImpl
 
         if (!changeRequest.getExpiresAt().isAfter(Instant.now())) {
             changeRequest.setStatus(ContactChangeStatus.EXPIRED);
+            metrics.contactChangeExpired(1);
             return contactChangeRequestMapper.toResponse(changeRequest);
         }
-
-        UUID verificationReferenceId = changeRequest.getVerificationReferenceId();
 
         OtpVerificationResult verificationResult = contactOtpService.verifyOtp(
                 changeRequest.getVerificationReferenceId(),
@@ -148,6 +141,7 @@ public class ContactChangeRequestServiceImpl
 
         if (verificationResult == OtpVerificationResult.MAX_ATTEMPTS) {
             changeRequest.setStatus(ContactChangeStatus.REJECTED);
+            metrics.contactChangeRejected();
             return contactChangeRequestMapper.toResponse(changeRequest);
         }
 
@@ -191,12 +185,6 @@ public class ContactChangeRequestServiceImpl
         GeneratedOtp generatedOtp = contactOtpService.resendOtp(
                 changeRequest.getVerificationReferenceId(),
                 changeRequest.getExpiresAt()
-        );
-
-        log.info(
-                "DEV OTP resent: requestId={}, code={}",
-                changeRequest.getId(),
-                generatedOtp.code()
         );
 
         return contactChangeRequestMapper.toResponse(changeRequest);
