@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import ru.arman.entity.ContactChangeStatus;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.repository.ContactChangeRequestRepository;
 
 import java.time.Instant;
@@ -16,6 +17,7 @@ import java.time.Instant;
 public class ContactChangeRequestScheduler {
 
     private final ContactChangeRequestRepository contactChangeRequestRepository;
+    private final CustomerProfileMetrics metrics;
 
     @Scheduled(fixedDelay = 60_000)
     @Transactional
@@ -29,6 +31,7 @@ public class ContactChangeRequestScheduler {
         );
 
         if (expiredCount > 0) {
+            metrics.contactChangeExpired(expiredCount);
             log.info("Expired contact change requests: count={}", expiredCount);
         }
     }
