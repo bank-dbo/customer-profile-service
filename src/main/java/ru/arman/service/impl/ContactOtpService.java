@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import ru.arman.config.redis.ContactOtpRedisScripts;
 import ru.arman.dto.response.GeneratedOtp;
 import ru.arman.entity.OtpVerificationResult;
+import ru.arman.metrics.CustomerProfileMetrics;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -36,6 +37,7 @@ public class ContactOtpService {
 
     private final ContactOtpRedisScripts redisScripts;
     private final StringRedisTemplate redisTemplate;
+    private final CustomerProfileMetrics metrics;
 
     public GeneratedOtp generateOtp() {
         String code = String.format(
@@ -75,6 +77,7 @@ public class ContactOtpService {
         redisTemplate.opsForValue().set(otpKey, codeHash, OTP_TTL);
         redisTemplate.opsForValue().set(cooldownKey, "1", RESEND_COOLDOWN);
         redisTemplate.opsForValue().set(resendCountKey, "0", REQUEST_TTL);
+        metrics.otpGenerated();
     }
 
     public OtpVerificationResult verifyOtp(UUID verificationReferenceId, String code) {
@@ -95,11 +98,24 @@ public class ContactOtpService {
             throw new IllegalStateException("Не удалось проверить OTP");
         }
 
+
         return switch (result.intValue()) {
-            case 1 -> OtpVerificationResult.VERIFIED;
-            case 0 -> OtpVerificationResult.INVALID;
-            case -1 -> OtpVerificationResult.MAX_ATTEMPTS;
-            case -2 -> OtpVerificationResult.EXPIRED;
+            case 1 -> {
+                metrics.otpVerified();
+                yield OtpVerificationResult.VERIFIED;
+            }
+            case 0 -> {
+                metrics.otpInvalid();
+                yield OtpVerificationResult.INVALID;
+            }
+            case -1 -> {
+                metrics.otpMaxAttempts();
+                yield OtpVerificationResult.MAX_ATTEMPTS;
+            }
+            case -2 -> {
+                metrics.otpExpired();
+                yield OtpVerificationResult.EXPIRED;
+            }
             default -> throw new IllegalStateException(
                     "Неизвестный результат проверки OTP: " + result
             );
@@ -116,6 +132,7 @@ public class ContactOtpService {
         long remainingTtl = Duration.between(Instant.now(), requestExpiresAt).toMillis();
 
         if (remainingTtl <= 0) {
+            metrics.otpResendRejected();
             throw new IllegalArgumentException("Срок действия заявки истёк");
         }
 
@@ -134,13 +151,16 @@ public class ContactOtpService {
         }
 
         if (result == -1) {
+            metrics.otpResendRejected();
             throw new IllegalArgumentException("Повторно отправить код можно через 60 секунд");
         }
 
         if (result == -2) {
+            metrics.otpResendRejected();
             throw new IllegalArgumentException("Превышено максимальное количество повторных отправок");
         }
 
+        metrics.otpResent();
         return generatedOtp;
     }
 }
