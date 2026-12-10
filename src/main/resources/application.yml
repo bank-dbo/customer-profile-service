@@ -59,6 +59,10 @@ spring:
         "[spring.json.trusted.packages]": ru.arman
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
   endpoints:
     web:
       exposure:
