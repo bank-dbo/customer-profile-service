@@ -11,6 +11,7 @@ import ru.arman.entity.CustomerProfile;
 import ru.arman.exception.CustomerAddressNotFoundException;
 import ru.arman.exception.ProfileNotFoundException;
 import ru.arman.mapper.CustomerAddressMapper;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.repository.CustomerAddressRepository;
 import ru.arman.repository.CustomerProfileRepository;
 import ru.arman.service.CustomerAddressService;
@@ -26,6 +27,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
     private final CustomerProfileRepository customerProfileRepository;
     private final CustomerAddressRepository customerAddressRepository;
     private final CustomerAddressMapper customerAddressMapper;
+    private final CustomerProfileMetrics metrics;
 
     @Override
     @Transactional
@@ -53,15 +55,18 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
 
         CustomerAddress savedAddress = customerAddressRepository.save(address);
 
+        metrics.addressCreated();
         return customerAddressMapper.toResponse(savedAddress);
     }
 
     @Override
     public List<CustomerAddressResponse> getAddresses(UUID customerId) {
-        return customerAddressRepository.findAllByProfile_CustomerIdAndDeletedAtIsNull(customerId)
+        List<CustomerAddressResponse> addresses = customerAddressRepository.findAllByProfile_CustomerIdAndDeletedAtIsNull(customerId)
                 .stream()
                 .map(customerAddressMapper::toResponse)
                 .toList();
+        metrics.addressesRead();
+        return addresses;
     }
 
     @Override
@@ -103,6 +108,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
 
         CustomerAddress savedAddress = customerAddressRepository.save(address);
 
+        metrics.addressUpdated();
         return customerAddressMapper.toResponse(savedAddress);
     }
 
@@ -117,5 +123,6 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
 
         address.setDeletedAt(Instant.now());
         address.setPrimary(false);
+        metrics.addressDeleted();
     }
 }
