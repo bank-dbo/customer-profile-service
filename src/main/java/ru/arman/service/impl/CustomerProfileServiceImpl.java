@@ -199,6 +199,11 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
         }
 
         CustomerMasterDataPayload payload = event.payload();
+        if (payload == null) {
+            throw new IllegalArgumentException(
+                    "Для события " + eventType + " обязательна полезная нагрузка профиля"
+            );
+        }
         if (profile == null) {
             if (!"PROFILE_CREATED".equals(eventType)) {
                 throw new CustomerProfileNotFoundException(event.customerId());
