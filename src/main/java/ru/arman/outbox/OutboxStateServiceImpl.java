@@ -1,6 +1,5 @@
 package ru.arman.outbox;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,10 +25,6 @@ public class OutboxStateServiceImpl implements OutboxStateService {
     @Override
     @Transactional
     public void markAsSent(UUID eventId, String workerId) {
-        OutboxEvent event = repository.findById(eventId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Outbox event not found: " + eventId));
-
         int updated = repository.markAsSent(
                 eventId,
                 workerId,
@@ -42,10 +37,6 @@ public class OutboxStateServiceImpl implements OutboxStateService {
                     "Failed to mark Outbox event as SENT: " + eventId
             );
         }
-
-        if ("DLT_EVENT".equals(event.getAggregateType())) {
-            dltReplayTransactionService.markAsReplayed(eventId);
-        }
     }
 
     @Override
@@ -56,7 +47,7 @@ public class OutboxStateServiceImpl implements OutboxStateService {
             String errorMessage
     ) {
         OutboxEvent event = repository.findById(eventId)
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
                         "Outbox event not found: " + eventId
                 ));
 
@@ -68,7 +59,6 @@ public class OutboxStateServiceImpl implements OutboxStateService {
         }
 
         int nextAttempt = event.getAttempts() + 1;
-
         int maxAttempts = 5;
 
         OutboxStatus nextStatus = nextAttempt >= maxAttempts
@@ -118,7 +108,6 @@ public class OutboxStateServiceImpl implements OutboxStateService {
     @Transactional
     public OutboxBatchClaim claimBatch(String workerId, int batchSize) {
         List<OutboxEvent> events = repository.findBatchForPublishing(batchSize);
-
         Instant now = Instant.now();
 
         for (OutboxEvent event : events) {
@@ -136,10 +125,7 @@ public class OutboxStateServiceImpl implements OutboxStateService {
         int recovered = repository.recoverStaleProcessing(threshold);
 
         if (recovered > 0) {
-            log.warn(
-                    "Recovered stale Outbox events: count={}",
-                    recovered
-            );
+            log.warn("Recovered stale Outbox events: count={}", recovered);
         }
 
         return recovered;
