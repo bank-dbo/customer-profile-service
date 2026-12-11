@@ -18,6 +18,8 @@ import ru.arman.mapper.ContactChangeRequestMapper;
 import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.repository.ContactChangeRequestRepository;
 import ru.arman.repository.CustomerContactRepository;
+import ru.arman.repository.CustomerProfileRepository;
+import ru.arman.exception.ProfileNotFoundException;
 import ru.arman.service.ContactChangeRequestService;
 import ru.arman.validation.validator.ContactValueRules;
 
@@ -34,6 +36,7 @@ public class ContactChangeRequestServiceImpl
         implements ContactChangeRequestService {
 
     private final CustomerContactRepository customerContactRepository;
+    private final CustomerProfileRepository customerProfileRepository;
     private final ContactChangeRequestRepository contactChangeRequestRepository;
     private final ContactChangeRequestMapper contactChangeRequestMapper;
     private final ContactOtpService contactOtpService;
@@ -46,6 +49,7 @@ public class ContactChangeRequestServiceImpl
             UUID contactId,
             CreateContactChangeRequest request
     ) {
+        ensureActiveProfile(customerId);
         CustomerContact contact = customerContactRepository
                 .findByIdAndProfile_CustomerIdAndDeletedAtIsNull(contactId, customerId)
                 .orElseThrow(() -> new CustomerContactNotFoundException(
@@ -108,6 +112,7 @@ public class ContactChangeRequestServiceImpl
             UUID requestId,
             VerifyContactChangeRequest request
     ) {
+        ensureActiveProfile(customerId);
         ContactChangeRequest changeRequest = contactChangeRequestRepository
                 .findByIdAndContact_Profile_CustomerId(requestId, customerId)
                 .orElseThrow(() -> new ContactChangeNotFoundException(
@@ -165,6 +170,7 @@ public class ContactChangeRequestServiceImpl
     @Override
     @Transactional
     public ContactChangeRequestResponse resendOtp(UUID customerId, UUID requestId) {
+        ensureActiveProfile(customerId);
         ContactChangeRequest changeRequest = contactChangeRequestRepository
                 .findByIdAndContact_Profile_CustomerId(requestId, customerId)
                 .orElseThrow(() -> new ContactChangeNotFoundException(
@@ -189,4 +195,11 @@ public class ContactChangeRequestServiceImpl
 
         return contactChangeRequestMapper.toResponse(changeRequest);
     }
+    private void ensureActiveProfile(UUID customerId) {
+        customerProfileRepository.findByCustomerIdAndIsActiveTrue(customerId)
+                .orElseThrow(() -> new ProfileNotFoundException(
+                        "Активный профиль клиента не найден: " + customerId
+                ));
+    }
+
 }
