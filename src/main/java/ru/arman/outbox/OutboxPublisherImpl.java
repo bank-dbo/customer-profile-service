@@ -28,11 +28,14 @@ public class OutboxPublisherImpl implements OutboxPublisher {
 
     @Override
     public boolean publish(OutboxEvent event) {
+        Object message = "DLT_EVENT".equals(event.getAggregateType())
+                ? event.getPayload()
+                : toBankEvent(event.getEventType(), event.getPayload());
 
         ProducerRecord<String, Object> record = new ProducerRecord<>(
                 event.getTopic(),
                 event.getEventKey(),
-                toBankEvent(event.getEventType(), event.getPayload())
+                message
         );
 
         record.headers().add(
@@ -47,7 +50,6 @@ public class OutboxPublisherImpl implements OutboxPublisher {
             );
         }
 
-        // Для DLT Replay используем ID Outbox-записи
         if ("DLT_EVENT".equals(event.getAggregateType())) {
             record.headers().add(
                     "replayId",
@@ -71,14 +73,11 @@ public class OutboxPublisherImpl implements OutboxPublisher {
 
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-
             log.error("Outbox publishing interrupted: outboxId={}", event.getId(), exception);
-
             return false;
 
         } catch (ExecutionException | TimeoutException exception) {
             log.error("Outbox publishing failed: outboxId={}", event.getId(), exception);
-
             return false;
         }
     }
