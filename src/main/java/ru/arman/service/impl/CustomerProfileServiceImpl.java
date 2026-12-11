@@ -87,7 +87,7 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
     @Override
     public CustomerProfileResponse getProfile(UUID customerId) {
         CustomerProfile profile = customerProfileRepository
-                .findByCustomerId(customerId)
+                .findByCustomerIdAndIsActiveTrue(customerId)
                 .orElseThrow(() -> new ProfileNotFoundException(
                         "Профиль клиента не найден: " + customerId
                 ));
@@ -162,24 +162,62 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
     @Override
     @Transactional
     public void applyMasterDataUpdate(CustomerMasterDataEvent event) {
-        if (!"CUSTOMER_DATA_UPDATED".equals(event.eventType())) {
+        String eventType = event.eventType();
+        if (!Set.of("PROFILE_CREATED", "PROFILE_UPDATED", "PROFILE_DELETED").contains(eventType)) {
             throw new IllegalArgumentException(
-                    "Неподдерживаемый тип события: " + event.eventType()
+                    "Неподдерживаемый тип события: " + eventType
             );
         }
 
         CustomerProfile profile = customerProfileRepository
                 .findByCustomerId(event.customerId())
-                .orElseThrow(() -> new CustomerProfileNotFoundException(
-                        event.customerId()
-                ));
+                .orElse(null);
 
-        if (event.aggregateVersion() <= profile.getMasterDataVersion()) {
+        if (profile != null && event.aggregateVersion() <= profile.getMasterDataVersion()) {
+            return;
+        }
+
+        if ("PROFILE_DELETED".equals(eventType)) {
+            if (profile == null) {
+                return;
+            }
+
+            profile.setMasterDataVersion(event.aggregateVersion());
+            if (profile.isActive()) {
+                profile.setActive(false);
+                createProfileAudit(
+                        profile,
+                        Map.of("isActive", Map.of("old", true, "new", false)),
+                        event.sourceSystem(),
+                        event.sourceSystem(),
+                        correlationIdProvider.getCurrentCorrelationId(),
+                        "DEACTIVATE"
+                );
+            }
+            metrics.masterDataUpdateApplied();
             return;
         }
 
         CustomerMasterDataPayload payload = event.payload();
+        if (profile == null) {
+            if (!"PROFILE_CREATED".equals(eventType)) {
+                throw new CustomerProfileNotFoundException(event.customerId());
+            }
 
+            profile = new CustomerProfile();
+            profile.setCustomerId(event.customerId());
+            profile.setFirstName(payload.firstName());
+            profile.setLastName(payload.lastName());
+            profile.setMiddleName(payload.middleName());
+            profile.setBirthDate(payload.birthDate());
+            profile.setMasterDataVersion(event.aggregateVersion());
+            profile.setActive(true);
+            customerProfileRepository.save(profile);
+            metrics.masterDataUpdateApplied();
+            return;
+        }
+
+        boolean wasActive = profile.isActive();
         Map<String, Object> changes = updatePersonalData(
                 profile,
                 payload.firstName(),
@@ -189,19 +227,27 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
         );
 
         profile.setMasterDataVersion(event.aggregateVersion());
-        metrics.masterDataUpdateApplied();
 
-        if (changes.isEmpty()) {
-            return;
+        if ("PROFILE_CREATED".equals(eventType) && !wasActive) {
+            profile.setActive(true);
+            addChange(changes, "isActive", false, true);
         }
 
-        createProfileAudit(
-                profile,
-                changes,
-                event.sourceSystem(),
-                event.sourceSystem(),
-                correlationIdProvider.getCurrentCorrelationId()
-        );
+        if (!changes.isEmpty()) {
+            String operation = "PROFILE_CREATED".equals(eventType) && !wasActive
+                    ? "REACTIVATE"
+                    : "UPDATE";
+            createProfileAudit(
+                    profile,
+                    changes,
+                    event.sourceSystem(),
+                    event.sourceSystem(),
+                    correlationIdProvider.getCurrentCorrelationId(),
+                    operation
+            );
+        }
+
+        metrics.masterDataUpdateApplied();
     }
 
     private void addChange(
@@ -249,12 +295,23 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
             String source,
             String correlationId
     ) {
+        createProfileAudit(profile, changes, changedBy, source, correlationId, "UPDATE");
+    }
+
+    private void createProfileAudit(
+            CustomerProfile profile,
+            Map<String, Object> changes,
+            String changedBy,
+            String source,
+            String correlationId,
+            String operation
+    ) {
         ProfileAudit audit = new ProfileAudit();
 
         audit.setProfile(profile);
         audit.setEntityType("CUSTOMER_PROFILE");
         audit.setEntityId(profile.getId());
-        audit.setOperation("UPDATE");
+        audit.setOperation(operation);
         audit.setChangedBy(changedBy);
         audit.setSource(source);
         audit.setCorrelationId(correlationId);
