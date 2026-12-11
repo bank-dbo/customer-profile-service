@@ -55,6 +55,9 @@ public class CustomerProfile {
     @Column(name = "master_data_version", nullable = false)
     private Long masterDataVersion = 0L;
 
+    @Column(name = "is_active", nullable = false)
+    private boolean isActive = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant  createdAt;
 
