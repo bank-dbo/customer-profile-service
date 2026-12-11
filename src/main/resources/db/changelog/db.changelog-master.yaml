@@ -25,3 +25,5 @@ databaseChangeLog:
       file: db/changelog/changes/012-update-profile-audit-index.yaml
   - include:
       file: db/changelog/changes/013-create-dlt-events.yaml
+  - include:
+      file: db/changelog/changes/014-add-profile-active-flag.yaml
