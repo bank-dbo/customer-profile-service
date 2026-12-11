@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.arman.dto.request.OutboxEventRequest;
 import ru.arman.entity.DltEvent;
 import ru.arman.entity.DltEventStatus;
-import ru.arman.messaging.dto.DltReplayClaim;
 import ru.arman.messaging.service.DltReplayTransactionService;
 import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.outbox.OutboxEventService;
@@ -53,16 +52,14 @@ public class DltReplayTransactionServiceImpl implements DltReplayTransactionServ
                 dltEvent.getEventId(),
                 0L,
                 dltEvent.getEventType(),
-                "profile-events",
+                "customer-master-events",
                 dltEvent.getEventId().toString(),
                 payload,
-                null
+                dltEvent.getCorrelationId()
         );
 
-        UUID outboxId = outboxEventService.save(request, replayId);
-
+        outboxEventService.save(request, replayId);
         metrics.dltReplayRequested();
-        new DltReplayClaim(dltEvent, outboxId);
     }
 
     @Override
