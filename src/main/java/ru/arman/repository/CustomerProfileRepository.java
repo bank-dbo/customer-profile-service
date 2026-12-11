@@ -9,5 +9,7 @@ import java.util.UUID;
 public interface CustomerProfileRepository extends JpaRepository<CustomerProfile, UUID> {
     Optional<CustomerProfile> findByCustomerId(UUID customerId);
 
+    Optional<CustomerProfile> findByCustomerIdAndIsActiveTrue(UUID customerId);
+
     boolean existsByCustomerId(UUID customerId);
 }
