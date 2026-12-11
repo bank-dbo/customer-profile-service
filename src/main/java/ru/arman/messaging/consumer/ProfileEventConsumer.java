@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import ru.arman.messaging.dto.DltEventRequest;
 import ru.arman.messaging.event.integration.CustomerMasterDataEvent;
 import ru.arman.messaging.service.DltEventService;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.messaging.service.impl.MasterDataEventProcessor;
 import ru.arman.service.impl.CorrelationIdProvider;
 
@@ -32,6 +33,7 @@ public class ProfileEventConsumer {
 
     private final MasterDataEventProcessor masterDataEventProcessor;
     private final DltEventService dltEventService;
+    private final CustomerProfileMetrics metrics;
 
     @RetryableTopic(
             attempts = "4",
@@ -69,12 +71,19 @@ public class ProfileEventConsumer {
                     ? CONSUMER_NAME
                     : CONSUMER_NAME + ":replay:" + replayId;
 
-            boolean firstProcessing = masterDataEventProcessor.process(
-                    event,
-                    processingConsumerName
-            );
+            boolean firstProcessing;
+            try {
+                firstProcessing = masterDataEventProcessor.process(
+                        event,
+                        processingConsumerName
+                );
+            } catch (RuntimeException exception) {
+                metrics.masterDataEventProcessingFailed();
+                throw exception;
+            }
 
             if (!firstProcessing) {
+                metrics.masterDataEventDuplicate();
                 log.warn(
                         "Duplicate master data event skipped: eventId={}, consumerName={}",
                         event.eventId(),
@@ -82,6 +91,8 @@ public class ProfileEventConsumer {
                 );
                 return;
             }
+
+            metrics.masterDataEventProcessed();
 
             log.info(
                     "Master data event processed: eventId={}, customerId={}, eventType={}, aggregateVersion={}, correlationId={}",
