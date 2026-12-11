@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.arman.dto.request.OutboxEventRequest;
 import ru.arman.entity.DltEvent;
@@ -82,7 +83,7 @@ public class DltReplayTransactionServiceImpl implements DltReplayTransactionServ
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markAsFailed(UUID replayId) {
         int updated = dltEventRepository.markAsFailed(
                 replayId,

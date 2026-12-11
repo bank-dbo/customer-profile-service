@@ -92,7 +92,15 @@ public class OutboxStateServiceImpl implements OutboxStateService {
 
         if (nextStatus == OutboxStatus.FAILED
                 && "DLT_EVENT".equals(event.getAggregateType())) {
-            dltReplayTransactionService.markAsFailed(eventId);
+            try {
+                dltReplayTransactionService.markAsFailed(eventId);
+            } catch (RuntimeException exception) {
+                log.error(
+                        "Outbox event was marked FAILED, but DLT replay status update failed: eventId={}",
+                        eventId,
+                        exception
+                );
+            }
         }
 
         log.warn(
