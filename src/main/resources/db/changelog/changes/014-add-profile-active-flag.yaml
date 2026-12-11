@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-add-profile-active-flag
+      author: Arman Nurgaliev
+      changes:
+        - addColumn:
+            tableName: customer_profiles
+            columns:
+              - column:
+                  name: is_active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            tableName: customer_profiles
+            columnName: is_active
