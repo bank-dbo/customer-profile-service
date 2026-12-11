@@ -27,7 +27,6 @@ public record CustomerMasterDataEvent(
         @NotNull
         Instant occurredAt,
 
-        @NotNull
         @Valid
         CustomerMasterDataPayload payload
 ) {
