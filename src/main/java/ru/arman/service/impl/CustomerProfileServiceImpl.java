@@ -103,7 +103,7 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
             UpdateCustomerProfileRequest request
     ) {
         CustomerProfile profile = customerProfileRepository
-                .findByCustomerId(customerId)
+                .findByCustomerIdAndIsActiveTrue(customerId)
                 .orElseThrow(() -> new ProfileNotFoundException(
                         "Профиль клиента не найден: " + customerId
                 ));
