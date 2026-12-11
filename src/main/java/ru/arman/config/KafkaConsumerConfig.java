@@ -9,7 +9,7 @@ import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
-import org.springframework.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import ru.arman.messaging.event.integration.CustomerMasterDataEvent;
 
