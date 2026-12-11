@@ -29,7 +29,7 @@ public class MasterDataDltConsumer {
 
     @KafkaListener(
             topics = BUSINESS_DLT_TOPIC,
-            groupId = "customer-profile-service-dlt",
+            groupId = "customer-profile-service",
             containerFactory = "dltKafkaListenerContainerFactory"
     )
     public void handleBusinessDlt(ConsumerRecord<String, byte[]> record) {
@@ -69,7 +69,7 @@ public class MasterDataDltConsumer {
 
     @KafkaListener(
             topics = DESERIALIZATION_DLT_TOPIC,
-            groupId = "customer-profile-service-dlt",
+            groupId = "customer-profile-service",
             containerFactory = "dltKafkaListenerContainerFactory"
     )
     public void handleDeserializationDlt(ConsumerRecord<String, byte[]> record) {
