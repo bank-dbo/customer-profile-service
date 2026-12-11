@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import ru.arman.messaging.dto.DltEventRequest;
 import ru.arman.messaging.event.integration.CustomerMasterDataEvent;
 import ru.arman.messaging.service.DltEventService;
+import ru.arman.messaging.service.DltReplayTransactionService;
 import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.messaging.service.impl.MasterDataEventProcessor;
 import ru.arman.service.impl.CorrelationIdProvider;
@@ -26,13 +27,14 @@ import java.util.regex.Pattern;
 @Component
 @RequiredArgsConstructor
 public class ProfileEventConsumer {
-    private final CorrelationIdProvider correlationIdProvider;
     private static final String CONSUMER_NAME = "customer-profile-service";
     private static final Pattern VALID_CORRELATION_ID =
             Pattern.compile("[a-zA-Z0-9._-]{1,100}");
 
+    private final CorrelationIdProvider correlationIdProvider;
     private final MasterDataEventProcessor masterDataEventProcessor;
     private final DltEventService dltEventService;
+    private final DltReplayTransactionService dltReplayTransactionService;
     private final CustomerProfileMetrics metrics;
 
     @RetryableTopic(
@@ -67,15 +69,11 @@ public class ProfileEventConsumer {
         try (BaggageInScope ignored =
                      correlationIdProvider.setCorrelationId(resolvedCorrelationId)) {
 
-            String processingConsumerName = replayId == null
-                    ? CONSUMER_NAME
-                    : CONSUMER_NAME + ":replay:" + replayId;
-
             boolean firstProcessing;
             try {
                 firstProcessing = masterDataEventProcessor.process(
                         event,
-                        processingConsumerName
+                        CONSUMER_NAME
                 );
             } catch (RuntimeException exception) {
                 metrics.masterDataEventProcessingFailed();
@@ -87,8 +85,9 @@ public class ProfileEventConsumer {
                 log.warn(
                         "Duplicate master data event skipped: eventId={}, consumerName={}",
                         event.eventId(),
-                        processingConsumerName
+                        CONSUMER_NAME
                 );
+                markReplayAsCompleted(replayId);
                 return;
             }
 
@@ -102,6 +101,8 @@ public class ProfileEventConsumer {
                     event.aggregateVersion(),
                     resolvedCorrelationId
             );
+
+            markReplayAsCompleted(replayId);
         }
     }
 
@@ -124,6 +125,12 @@ public class ProfileEventConsumer {
         dltEventService.register(
                 new DltEventRequest(event, exceptionMessage, resolvedCorrelationId)
         );
+    }
+
+    private void markReplayAsCompleted(String replayId) {
+        if (replayId != null) {
+            dltReplayTransactionService.markAsReplayed(UUID.fromString(replayId));
+        }
     }
 
     private String resolveCorrelationId(String correlationId) {
