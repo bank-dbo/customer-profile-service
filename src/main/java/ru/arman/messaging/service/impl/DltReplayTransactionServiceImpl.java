@@ -10,6 +10,7 @@ import ru.arman.entity.DltEvent;
 import ru.arman.entity.DltEventStatus;
 import ru.arman.messaging.dto.DltReplayClaim;
 import ru.arman.messaging.service.DltReplayTransactionService;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.outbox.OutboxEventService;
 import ru.arman.repository.DltEventRepository;
 
@@ -23,6 +24,7 @@ import java.util.UUID;
 public class DltReplayTransactionServiceImpl implements DltReplayTransactionService {
     private final DltEventRepository dltEventRepository;
     private final OutboxEventService outboxEventService;
+    private final CustomerProfileMetrics metrics;
 
     @Override
     @Transactional
@@ -59,6 +61,7 @@ public class DltReplayTransactionServiceImpl implements DltReplayTransactionServ
 
         UUID outboxId = outboxEventService.save(request, replayId);
 
+        metrics.dltReplayRequested();
         new DltReplayClaim(dltEvent, outboxId);
     }
 
@@ -77,6 +80,8 @@ public class DltReplayTransactionServiceImpl implements DltReplayTransactionServ
                     "Failed to mark DLT event as REPLAYED for replayId: " + replayId
             );
         }
+
+        metrics.dltReplayPublished();
     }
 
     @Override
@@ -93,5 +98,7 @@ public class DltReplayTransactionServiceImpl implements DltReplayTransactionServ
                     "Failed to mark DLT event as FAILED for replayId: " + replayId
             );
         }
+
+        metrics.dltReplayPublishFailed();
     }
 }
