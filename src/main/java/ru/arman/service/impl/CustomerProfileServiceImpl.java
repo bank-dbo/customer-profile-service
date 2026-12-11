@@ -224,6 +224,15 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
             return;
         }
 
+        // После PROFILE_DELETED персональные данные не обновляем.
+        // Версию события фиксируем, чтобы не обрабатывать его повторно.
+        // Восстановление профиля выполняется только через PROFILE_CREATED.
+        if ("PROFILE_UPDATED".equals(eventType) && !profile.isActive()) {
+            profile.setMasterDataVersion(event.aggregateVersion());
+            metrics.masterDataUpdateApplied();
+            return;
+        }
+
         boolean wasActive = profile.isActive();
         Map<String, Object> changes = updatePersonalData(
                 profile,
