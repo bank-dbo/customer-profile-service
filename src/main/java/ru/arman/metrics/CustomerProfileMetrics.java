@@ -39,7 +39,14 @@ public class CustomerProfileMetrics {
                 "dbo.customer.contact.otp.resent",
                 "dbo.customer.contact.otp.resend.rejected",
                 "dbo.customer.contact.change.rejected",
-                "dbo.customer.contact.change.expired"
+                "dbo.customer.contact.change.expired",
+                "dbo.customer.master_data.events.processed",
+                "dbo.customer.master_data.events.duplicate",
+                "dbo.customer.master_data.events.processing.failed",
+                "dbo.customer.dlt.events.registered",
+                "dbo.customer.dlt.replay.requested",
+                "dbo.customer.dlt.replay.published",
+                "dbo.customer.dlt.replay.publish.failed"
         };
 
         for (String counter : counters) {
@@ -113,6 +120,15 @@ public class CustomerProfileMetrics {
     public void otpMaxAttempts() { incrementNow("dbo.customer.contact.otp.max_attempts"); }
     public void otpResent() { incrementNow("dbo.customer.contact.otp.resent"); }
     public void otpResendRejected() { incrementNow("dbo.customer.contact.otp.resend.rejected"); }
+
+    public void masterDataEventProcessed() { incrementNow("dbo.customer.master_data.events.processed"); }
+    public void masterDataEventDuplicate() { incrementNow("dbo.customer.master_data.events.duplicate"); }
+    public void masterDataEventProcessingFailed() { incrementNow("dbo.customer.master_data.events.processing.failed"); }
+
+    public void dltEventRegistered() { incrementAfterCommit("dbo.customer.dlt.events.registered"); }
+    public void dltReplayRequested() { incrementAfterCommit("dbo.customer.dlt.replay.requested"); }
+    public void dltReplayPublished() { incrementAfterCommit("dbo.customer.dlt.replay.published"); }
+    public void dltReplayPublishFailed() { incrementAfterCommit("dbo.customer.dlt.replay.publish.failed"); }
 
     public void contactChangeRejected() {
         incrementAfterCommit("dbo.customer.contact.change.rejected");
