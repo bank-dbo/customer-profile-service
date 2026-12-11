@@ -11,6 +11,8 @@ import ru.arman.mapper.ProfileAuditMapper;
 import ru.arman.pagination.CursorCodec;
 import ru.arman.pagination.CursorPosition;
 import ru.arman.repository.ProfileAuditRepository;
+import ru.arman.repository.CustomerProfileRepository;
+import ru.arman.exception.ProfileNotFoundException;
 import ru.arman.service.ProfileAuditService;
 
 import java.util.List;
@@ -23,6 +25,7 @@ public class ProfileAuditServiceImpl implements ProfileAuditService {
     private static final int PAGE_SIZE = 20;
 
     private final ProfileAuditRepository profileAuditRepository;
+    private final CustomerProfileRepository customerProfileRepository;
     private final ProfileAuditMapper profileAuditMapper;
     private final CursorCodec cursorCodec;
 
@@ -30,6 +33,11 @@ public class ProfileAuditServiceImpl implements ProfileAuditService {
     public ProfileAuditPageResponse getAuditHistory(
             UUID customerId,
             CursorPosition cursor) {
+        customerProfileRepository.findByCustomerIdAndIsActiveTrue(customerId)
+                .orElseThrow(() -> new ProfileNotFoundException(
+                        "Активный профиль клиента не найден: " + customerId
+                ));
+
         List<ProfileAudit> audits;
 
         if (cursor == null) {
