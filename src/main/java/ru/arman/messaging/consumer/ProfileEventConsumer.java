@@ -4,7 +4,6 @@ import io.micrometer.tracing.BaggageInScope;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.kafka.common.errors.SerializationException;
 import org.springframework.kafka.annotation.BackOff;
 import org.springframework.kafka.annotation.ExceptionBasedDltDestination;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -45,11 +44,11 @@ public class ProfileEventConsumer {
             exclude = {IllegalArgumentException.class, MethodArgumentNotValidException.class},
             exceptionBasedDltRouting = @ExceptionBasedDltDestination(
                     suffix = "-deserialization",
-                    exceptions = {DeserializationException.class, SerializationException.class}
+                    exceptions = {DeserializationException.class}
             ),
             dltTopicSuffix = "-dlt",
             autoStartDltHandler = "false",
-            kafkaTemplate = "retryTopicKafkaTemplate",
+            kafkaTemplate = "kafkaTemplate",
             numPartitions = "3",
             replicationFactor = "1"
     )
