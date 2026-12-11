@@ -5,7 +5,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.BackOff;
-import org.springframework.kafka.annotation.ExceptionBasedDltDestination;
+import org.springframework.kafka.retrytopic.ExceptionBasedDltDestination;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.support.serializer.DeserializationException;
@@ -14,8 +14,8 @@ import org.springframework.messaging.handler.annotation.support.MethodArgumentNo
 import org.springframework.stereotype.Component;
 import ru.arman.messaging.event.integration.CustomerMasterDataEvent;
 import ru.arman.messaging.service.DltReplayTransactionService;
-import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.messaging.service.impl.MasterDataEventProcessor;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.service.impl.CorrelationIdProvider;
 
 import java.util.UUID;
