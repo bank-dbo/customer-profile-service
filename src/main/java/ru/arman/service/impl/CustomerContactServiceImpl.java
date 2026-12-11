@@ -32,6 +32,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
     @Override
     @Transactional
     public CustomerContactResponse createContact(UUID customerId, CreateCustomerContactRequest request) {
+        ensureActiveProfile(customerId);
         CustomerProfile profile = customerProfileRepository.findByCustomerId(customerId)
                 .orElseThrow(() -> new ProfileNotFoundException(
                         "Профиль клиента не найден: " + customerId
@@ -58,6 +59,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
 
     @Override
     public List<CustomerContactResponse> getContacts(UUID customerId) {
+        ensureActiveProfile(customerId);
         List<CustomerContactResponse> contacts = customerContactRepository
                 .findAllByProfile_CustomerIdAndDeletedAtIsNull(customerId)
                 .stream()
@@ -75,6 +77,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
             UUID contactId,
             UpdateCustomerContactRequest request
     ) {
+        ensureActiveProfile(customerId);
         CustomerContact contact = customerContactRepository
                 .findByIdAndProfile_CustomerIdAndDeletedAtIsNull(contactId, customerId)
                 .orElseThrow(() -> new CustomerContactNotFoundException(
@@ -106,6 +109,7 @@ public class CustomerContactServiceImpl implements CustomerContactService {
     @Override
     @Transactional
     public void deleteContact(UUID customerId, UUID contactId) {
+        ensureActiveProfile(customerId);
         CustomerContact contact = customerContactRepository
                 .findByIdAndProfile_CustomerIdAndDeletedAtIsNull(contactId, customerId)
                 .orElseThrow(() -> new CustomerContactNotFoundException(
@@ -116,4 +120,11 @@ public class CustomerContactServiceImpl implements CustomerContactService {
         contact.setIsPrimary(false);
         metrics.contactDeleted();
     }
+    private void ensureActiveProfile(UUID customerId) {
+        customerProfileRepository.findByCustomerIdAndIsActiveTrue(customerId)
+                .orElseThrow(() -> new ProfileNotFoundException(
+                        "Активный профиль клиента не найден: " + customerId
+                ));
+    }
+
 }
