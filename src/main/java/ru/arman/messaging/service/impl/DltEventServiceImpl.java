@@ -11,6 +11,7 @@ import ru.arman.messaging.dto.DltEventPageResponse;
 import ru.arman.messaging.dto.DltEventRequest;
 import ru.arman.messaging.event.integration.CustomerMasterDataEvent;
 import ru.arman.messaging.service.DltEventService;
+import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.pagination.CursorCodec;
 import ru.arman.pagination.CursorPosition;
 import ru.arman.repository.DltEventRepository;
@@ -32,6 +33,7 @@ public class DltEventServiceImpl implements DltEventService {
     private final DltEventRepository repository;
     private final ObjectMapper objectMapper;
     private final CursorCodec cursorCodec;
+    private final CustomerProfileMetrics metrics;
 
     @Override
     @Transactional
@@ -48,6 +50,8 @@ public class DltEventServiceImpl implements DltEventService {
                     request.exceptionMessage(),
                     request.correlationId()
             );
+
+            metrics.dltEventRegistered();
 
             log.info(
                     "DLT event registered or updated: eventId={}, eventType={}",
