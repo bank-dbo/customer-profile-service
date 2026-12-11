@@ -21,7 +21,7 @@ import java.util.Map;
 public class RetryTopicKafkaProducerConfig {
 
     @Bean
-    public ProducerFactory<String, Object> retryTopicProducerFactory(
+    public ProducerFactory<String, Object> producerFactory(
             @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers
     ) {
         Map<String, Object> producerProperties = new HashMap<>();
@@ -29,6 +29,12 @@ public class RetryTopicKafkaProducerConfig {
         producerProperties.put(ProducerConfig.ACKS_CONFIG, "all");
         producerProperties.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
         producerProperties.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, 10_000);
+        producerProperties.put(
+                "spring.json.type.mapping",
+                "profile-created:ru.arman.messaging.event.ProfileCreatedEvent,"
+                        + "profile-updated:ru.arman.messaging.event.ProfileUpdatedEvent,"
+                        + "profile-deleted:ru.arman.messaging.event.ProfileDeletedEvent"
+        );
 
         Map<Class<?>, Serializer<?>> serializers = new LinkedHashMap<>();
         serializers.put(byte[].class, new ByteArraySerializer());
@@ -44,10 +50,12 @@ public class RetryTopicKafkaProducerConfig {
         );
     }
 
-    @Bean(name = "retryTopicKafkaTemplate")
-    public KafkaTemplate<String, Object> retryTopicKafkaTemplate(
-            ProducerFactory<String, Object> retryTopicProducerFactory
+    @Bean(name = "kafkaTemplate")
+    public KafkaTemplate<String, Object> kafkaTemplate(
+            ProducerFactory<String, Object> producerFactory
     ) {
-        return new KafkaTemplate<>(retryTopicProducerFactory);
+        KafkaTemplate<String, Object> template = new KafkaTemplate<>(producerFactory);
+        template.setObservationEnabled(true);
+        return template;
     }
 }
