@@ -23,7 +23,7 @@ public class DltKafkaConsumerConfig {
     ) {
         Map<String, Object> consumerProperties = new HashMap<>();
         consumerProperties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
-        consumerProperties.put(ConsumerConfig.GROUP_ID_CONFIG, "customer-profile-service-dlt");
+        consumerProperties.put(ConsumerConfig.GROUP_ID_CONFIG, "customer-profile-service");
         consumerProperties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         consumerProperties.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
 
