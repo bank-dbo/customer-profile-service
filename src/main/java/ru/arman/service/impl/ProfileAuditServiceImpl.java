@@ -7,12 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.arman.dto.response.ProfileAuditPageResponse;
 import ru.arman.dto.response.ProfileAuditResponse;
 import ru.arman.entity.ProfileAudit;
+import ru.arman.exception.ProfileNotFoundException;
 import ru.arman.mapper.ProfileAuditMapper;
 import ru.arman.pagination.CursorCodec;
 import ru.arman.pagination.CursorPosition;
-import ru.arman.repository.ProfileAuditRepository;
 import ru.arman.repository.CustomerProfileRepository;
-import ru.arman.exception.ProfileNotFoundException;
+import ru.arman.repository.ProfileAuditRepository;
 import ru.arman.service.ProfileAuditService;
 
 import java.util.List;
@@ -33,9 +33,9 @@ public class ProfileAuditServiceImpl implements ProfileAuditService {
     public ProfileAuditPageResponse getAuditHistory(
             UUID customerId,
             CursorPosition cursor) {
-        customerProfileRepository.findByCustomerIdAndIsActiveTrue(customerId)
+        customerProfileRepository.findByCustomerId(customerId)
                 .orElseThrow(() -> new ProfileNotFoundException(
-                        "Активный профиль клиента не найден: " + customerId
+                        "Профиль клиента не найден: " + customerId
                 ));
 
         List<ProfileAudit> audits;
