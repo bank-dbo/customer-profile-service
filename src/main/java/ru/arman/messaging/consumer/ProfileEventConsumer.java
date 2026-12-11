@@ -4,17 +4,16 @@ import io.micrometer.tracing.BaggageInScope;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.common.errors.SerializationException;
 import org.springframework.kafka.annotation.BackOff;
-import org.springframework.kafka.annotation.DltHandler;
+import org.springframework.kafka.annotation.ExceptionBasedDltDestination;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
-import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.kafka.support.serializer.DeserializationException;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.support.MethodArgumentNotValidException;
 import org.springframework.stereotype.Component;
-import ru.arman.messaging.dto.DltEventRequest;
 import ru.arman.messaging.event.integration.CustomerMasterDataEvent;
-import ru.arman.messaging.service.DltEventService;
 import ru.arman.messaging.service.DltReplayTransactionService;
 import ru.arman.metrics.CustomerProfileMetrics;
 import ru.arman.messaging.service.impl.MasterDataEventProcessor;
@@ -33,7 +32,6 @@ public class ProfileEventConsumer {
 
     private final CorrelationIdProvider correlationIdProvider;
     private final MasterDataEventProcessor masterDataEventProcessor;
-    private final DltEventService dltEventService;
     private final DltReplayTransactionService dltReplayTransactionService;
     private final CustomerProfileMetrics metrics;
 
@@ -45,7 +43,13 @@ public class ProfileEventConsumer {
                     maxDelay = 4_000
             ),
             exclude = {IllegalArgumentException.class, MethodArgumentNotValidException.class},
+            exceptionBasedDltRouting = @ExceptionBasedDltDestination(
+                    suffix = "-deserialization",
+                    exceptions = {DeserializationException.class, SerializationException.class}
+            ),
             dltTopicSuffix = "-dlt",
+            autoStartDltHandler = "false",
+            kafkaTemplate = "retryTopicKafkaTemplate",
             numPartitions = "3",
             replicationFactor = "1"
     )
@@ -104,27 +108,6 @@ public class ProfileEventConsumer {
 
             markReplayAsCompleted(replayId);
         }
-    }
-
-    @DltHandler
-    public void handleDlt(
-            CustomerMasterDataEvent event,
-            @Header(KafkaHeaders.EXCEPTION_MESSAGE) String exceptionMessage,
-            @Header(name = "correlationId", required = false) String correlationId
-    ) {
-        String resolvedCorrelationId = resolveCorrelationId(correlationId);
-
-        log.error(
-                "Master data event moved to DLT: eventId={}, customerId={}, eventType={}, exception={}",
-                event.eventId(),
-                event.customerId(),
-                event.eventType(),
-                exceptionMessage
-        );
-
-        dltEventService.register(
-                new DltEventRequest(event, exceptionMessage, resolvedCorrelationId)
-        );
     }
 
     private void markReplayAsCompleted(String replayId) {
