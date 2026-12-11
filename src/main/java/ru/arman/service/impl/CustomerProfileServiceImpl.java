@@ -179,7 +179,9 @@ public class CustomerProfileServiceImpl implements CustomerProfileService {
 
         if ("PROFILE_DELETED".equals(eventType)) {
             if (profile == null) {
-                return;
+                // PROFILE_DELETED может прийти раньше PROFILE_CREATED.
+                // Отправляем событие в DLT, чтобы после появления профиля его можно было повторить.
+                throw new CustomerProfileNotFoundException(event.customerId());
             }
 
             profile.setMasterDataVersion(event.aggregateVersion());
