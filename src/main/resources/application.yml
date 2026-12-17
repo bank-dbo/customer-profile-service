@@ -93,13 +93,14 @@ management:
 server:
   port: 8281
   shutdown: graceful
+
 logging:
   level:
     org.apache.kafka.clients.admin: WARN
     org.apache.kafka.clients.NetworkClient: WARN
     org.springframework.kafka: WARN
-#  pattern:
-#    level: "%5p [${spring.application.name:application},%X{traceId:-},%X{spanId:-}]"
+  pattern:
+    level: "%5p [${spring.application.name:application}] trace_id=%X{traceId:-none} span_id=%X{spanId:-none} correlation_id=%X{correlationId:-none}"
 
 app:
   security:
